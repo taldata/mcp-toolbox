@@ -21,7 +21,9 @@ substitution and inject those values securely through your deployment platform's
 secret manager.
 
 To enable HTTPS, you must provide a valid pair of `--tls-cert` and `--tls-key`
-files; specifying only one will cause the server to fail at startup.
+files; specifying only one will cause the server to fail at startup. The HTTPS
+listener requires TLS 1.3 and relies on Go's default curve preferences (favoring
+hybrid **X25519MLKEM768**). Do not set `GODEBUG=tlsmlkem=0` in production.
 {{< /notice >}}
 
 {{< production-security-warning >}}

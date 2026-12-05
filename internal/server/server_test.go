@@ -221,6 +221,23 @@ func TestServe(t *testing.T) {
 			if got := string(raw); strings.Contains(got, "0.0.0") {
 				t.Fatalf("version missing from output: %q", got)
 			}
+
+			if useTLS {
+				conn, err := tls.Dial("tcp", fmt.Sprintf("%s:%d", tt.addr, tt.port), &tls.Config{
+					InsecureSkipVerify: true,
+				})
+				if err != nil {
+					t.Fatalf("tls dial failed: %v", err)
+				}
+				defer conn.Close()
+				state := conn.ConnectionState()
+				if state.Version != tls.VersionTLS13 {
+					t.Fatalf("negotiated TLS version = %#x, want TLS 1.3 (%#x)", state.Version, tls.VersionTLS13)
+				}
+				if state.CurveID != tls.X25519MLKEM768 {
+					t.Fatalf("negotiated curve = %v (%d), want X25519MLKEM768", state.CurveID, state.CurveID)
+				}
+			}
 		})
 	}
 
