@@ -158,7 +158,17 @@ By default, traffic is unencrypted (HTTP). In production or shared networks, you
 
 * Flag: `--tls-cert` and `--tls-key` (Both cert and key files are required for
   TLS activation)
-* Protocol: Toolbox enforces TLS 1.2 as a minimum version to ensure modern encryption standards.
+* Protocol: Toolbox requires **TLS 1.3** for the HTTPS listener. TLS 1.3 is
+  required for hybrid post-quantum key exchange.
+* Key exchange: With the supported Go toolchain (1.26+), `crypto/tls` defaults
+  prefer the hybrid group **X25519MLKEM768** when peers support it. Toolbox does
+  **not** set a classical-only `CurvePreferences` list, so those defaults are
+  preserved.
+* Do **not** set `GODEBUG=tlsmlkem=0` in production: that disables the hybrid
+  ML-KEM preference and falls back to classical-only curves.
+* Clients and load balancers that terminate TLS in front of Toolbox must also
+  support TLS 1.3 (and preferably hybrid KEX) for end-to-end post-quantum
+  readiness.
 * Use Case: Use Certbot for public domains or mkcert for locally-trusted development certificates.
 * Example:
   ```

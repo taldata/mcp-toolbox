@@ -801,6 +801,20 @@ func mcpAuthMiddleware(s *Server) func(http.Handler) http.Handler {
 	}
 }
 
+// newServerTLSConfig builds the TLS config for the HTTPS listener.
+//
+// CurvePreferences is intentionally left unset so Go 1.26+ crypto/tls defaults
+// apply. Those defaults prefer the hybrid post-quantum group X25519MLKEM768
+// (unless operators set GODEBUG=tlsmlkem=0, which must not be used for
+// post-quantum readiness). Do not replace this with a classical-only
+// CurvePreferences list.
+func newServerTLSConfig(cert tls.Certificate) *tls.Config {
+	return &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		MinVersion:   tls.VersionTLS13,
+	}
+}
+
 // Listen starts a listener for the given Server instance.
 func (s *Server) Listen(ctx context.Context, certFile, keyFile string) error {
 	ctx, cancel := context.WithCancel(ctx)
@@ -826,8 +840,7 @@ func (s *Server) Listen(ctx context.Context, certFile, keyFile string) error {
 			return fmt.Errorf("failed to load TLS key pair (cert: %q, key: %q): %w", certFile, keyFile, err)
 		}
 		// Wrap the listener with TLS
-		config := &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
-		s.listener = tls.NewListener(ln, config)
+		s.listener = tls.NewListener(ln, newServerTLSConfig(cert))
 		s.logger.DebugContext(ctx, fmt.Sprintf("secure server listening on %s", s.srv.Addr))
 	} else {
 		s.listener = ln
